@@ -1,0 +1,39 @@
+name: Metrics
+on:
+  schedule: [{ cron: "0 0 * * *" }]  # 毎日更新
+  workflow_dispatch:                  # 手動実行用
+
+permissions:
+  contents: write
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      # profile-metrics のコードを取得
+      - uses: actions/checkout@v4
+        with:
+          repository: Ishi-eenn/profile-metrics
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - run: npm start
+        env:
+          GITHUB_TOKEN: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+          METRICS_USER: ${{ github.repository_owner }}
+          METRICS_TERMINAL: profile,activity | repositories,languages
+
+      - run: |
+          mkdir -p public
+          cp metrics.svg terminal.svg public/
+
+      # 自分のリポジトリの metrics-output ブランチに publish
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: metrics-output
+          folder: public
+          single-commit: true
